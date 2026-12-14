@@ -1,14 +1,18 @@
 import React from "react";
-import {Composition} from "remotion";
-import {Video, TOTAL} from "./Video";
+import { Composition } from "remotion";
+import { SalbutamolParesia } from "./SalbutamolParesia";
 
-export const Root: React.FC = () => (
-  <Composition
-    id="Estimulo"
-    component={Video}
-    durationInFrames={TOTAL}
-    fps={30}
-    width={1920}
-    height={1080}
-  />
-);
+export const RemotionRoot: React.FC = () => {
+  return (
+    <>
+      <Composition
+        id="Estimulo"
+        component={SalbutamolParesia}
+        durationInFrames={2700}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+    </>
+  );
+};
