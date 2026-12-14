@@ -8,171 +8,321 @@ import {
   useVideoConfig,
 } from "remotion";
 
-const MateoVisual: React.FC<{
-  exhaustedAmount: number;
-  breathingRelief: number;
-}> = ({ exhaustedAmount, breathingRelief }) => {
+const ExpressiveEyes: React.FC<{
+  cx: number;
+  cy: number;
+  tired?: number;
+  surprised?: boolean;
+}> = ({ cx, cy, tired = 0, surprised = false }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const blink = Math.sin((frame / fps) * Math.PI * 3.5) > 0.96;
+  const radius = surprised ? 18 : 14;
+  const lidDrop = tired * 10;
+
+  return (
+    <g>
+      <circle cx={cx - 42} cy={cy} r={radius + 6} fill="#FFFFFF" stroke="#0F172A" strokeWidth="6" />
+      <circle cx={cx + 42} cy={cy} r={radius + 6} fill="#FFFFFF" stroke="#0F172A" strokeWidth="6" />
+      {!blink && (
+        <>
+          <circle cx={cx - 42} cy={cy + tired * 4} r={radius * 0.55} fill="#0F172A" />
+          <circle cx={cx + 42} cy={cy + tired * 4} r={radius * 0.55} fill="#0F172A" />
+          <circle cx={cx - 46} cy={cy - 5 + tired * 4} r="4" fill="#FFFFFF" />
+          <circle cx={cx + 38} cy={cy - 5 + tired * 4} r="4" fill="#FFFFFF" />
+        </>
+      )}
+      {tired > 0.15 && (
+        <>
+          <path
+            d={`M${cx - 64} ${cy - 18 + lidDrop} L${cx - 20} ${cy - 8 + lidDrop}`}
+            stroke="#0F172A"
+            strokeWidth="7"
+            strokeLinecap="round"
+          />
+          <path
+            d={`M${cx + 64} ${cy - 18 + lidDrop} L${cx + 20} ${cy - 8 + lidDrop}`}
+            stroke="#0F172A"
+            strokeWidth="7"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </g>
+  );
+};
+
+const MateoSceneCharacter: React.FC<{
+  takingDose: number;
+  fatigue: number;
+}> = ({ takingDose, fatigue }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const breath = Math.sin((frame / fps) * Math.PI * (2 + breathingRelief * 1.5));
-  const slumpY = interpolate(exhaustedAmount, [0, 1], [0, 26], {
+  const quickPulse = Math.sin((frame / fps) * Math.PI * 5);
+  const slump = interpolate(fatigue, [0, 1], [0, 38], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const legTilt = interpolate(exhaustedAmount, [0, 1], [3, 18], {
+  const legAngle = interpolate(fatigue, [0, 1], [2, 22], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const eyeDroop = interpolate(exhaustedAmount, [0, 1], [0, 7], {
+  const inhalerLift = interpolate(takingDose, [0, 0.5, 1], [0, -55, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <svg width="680" height="980" viewBox="0 0 680 980">
-      {/* Halo de aire en pecho al respirar */}
-      <circle
-        cx="340"
-        cy="450"
-        r={110 + breath * 14 * breathingRelief}
-        fill="none"
-        stroke="#38BDF8"
-        strokeWidth="8"
-        opacity={0.35 + breathingRelief * 0.35}
-      />
+    <svg width="860" height="1450" viewBox="0 0 860 1450">
+      {/* Ondas de aire al inhalar */}
+      {takingDose > 0.15 && (
+        <g opacity={takingDose}>
+          <path
+            d="M470 520 Q540 480 610 520"
+            fill="none"
+            stroke="#38BDF8"
+            strokeWidth="10"
+            strokeLinecap="round"
+          />
+          <path
+            d="M490 560 Q555 525 620 560"
+            fill="none"
+            stroke="#7DD3FC"
+            strokeWidth="8"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
 
-      {/* Inhalador dibujado en mano */}
-      <g
-        transform={`translate(455, ${370 + slumpY * 0.6}) rotate(${-18 - exhaustedAmount * 22})`}
-      >
-        <rect x="0" y="28" width="44" height="84" rx="10" fill="#0EA5E9" stroke="#0F172A" strokeWidth="6" />
-        <rect x="10" y="0" width="24" height="32" rx="6" fill="#E2E8F0" stroke="#0F172A" strokeWidth="6" />
-        <path d="M40 52 L72 44 L72 68 L40 62 Z" fill="#38BDF8" stroke="#0F172A" strokeWidth="5" />
-      </g>
-
-      {/* Cabeza */}
-      <g transform={`translate(0, ${slumpY + breath * 3})`}>
-        <circle cx="340" cy="215" r="105" fill="#FDBA74" stroke="#0F172A" strokeWidth="8" />
-        <path
-          d="M235 195 C242 95, 438 95, 445 195 C400 148, 280 148, 235 195 Z"
-          fill="#1E293B"
-        />
-
-        {/* Ojos cansados / entrecerrados */}
-        <circle cx="300" cy="215" r="14" fill="#0F172A" />
-        <circle cx="380" cy="215" r="14" fill="#0F172A" />
-        <path
-          d={`M282 ${200 + eyeDroop} Q300 ${212 + eyeDroop} 318 ${202 + eyeDroop}`}
-          fill="none"
+      {/* Piernas con debilidad / paresia */}
+      <g transform={`translate(0, ${slump * 0.4})`}>
+        <rect
+          x="335"
+          y="830"
+          width="76"
+          height="410"
+          rx="36"
+          fill="#1E40AF"
           stroke="#0F172A"
-          strokeWidth="7"
-          strokeLinecap="round"
+          strokeWidth="9"
+          transform={`rotate(${legAngle} 373 840)`}
         />
-        <path
-          d={`M362 ${202 + eyeDroop} Q380 ${212 + eyeDroop} 398 ${200 + eyeDroop}`}
-          fill="none"
+        <rect
+          x="449"
+          y="830"
+          width="76"
+          height="410"
+          rx="36"
+          fill="#1E40AF"
           stroke="#0F172A"
-          strokeWidth="7"
-          strokeLinecap="round"
+          strokeWidth="9"
+          transform={`rotate(${-legAngle * 0.65} 487 840)`}
         />
-
-        {/* Expresión de cansancio / debilidad */}
-        <path
-          d={
-            exhaustedAmount > 0.5
-              ? "M308 268 Q340 250 372 268"
-              : "M310 262 Q340 276 370 262"
-          }
-          fill="none"
-          stroke="#0F172A"
-          strokeWidth="7"
-          strokeLinecap="round"
+        {/* Zapatos */}
+        <ellipse
+          cx={370 + legAngle * 2.5}
+          cy="1250"
+          rx="62"
+          ry="28"
+          fill="#0F172A"
+        />
+        <ellipse
+          cx={488 - legAngle * 1.5}
+          cy="1250"
+          rx="62"
+          ry="28"
+          fill="#0F172A"
         />
       </g>
 
       {/* Torso */}
-      <g transform={`translate(0, ${slumpY * 0.8 + breath * 4})`}>
+      <g transform={`translate(0, ${slump * 0.8 + quickPulse * 2})`}>
         <rect
-          x="255"
-          y="330"
-          width="170"
-          height="230"
-          rx="42"
-          fill="#38BDF8"
+          x="315"
+          y="500"
+          width="230"
+          height="350"
+          rx="58"
+          fill="#0284C7"
+          stroke="#0F172A"
+          strokeWidth="9"
+        />
+        {/* Brazos */}
+        <rect
+          x="235"
+          y="535"
+          width="70"
+          height="250"
+          rx="32"
+          fill="#FDBA74"
           stroke="#0F172A"
           strokeWidth="8"
+          transform={`rotate(${10 + fatigue * 18} 270 550)`}
         />
-        {/* Brazo izquierdo caído */}
         <rect
-          x="195"
-          y="355"
-          width="52"
-          height="175"
-          rx="24"
+          x="555"
+          y="535"
+          width="70"
+          height="250"
+          rx="32"
           fill="#FDBA74"
           stroke="#0F172A"
-          strokeWidth="7"
-          transform={`rotate(${8 + exhaustedAmount * 14} 221 365)`}
+          strokeWidth="8"
+          transform={`rotate(${-25 - takingDose * 35 + fatigue * 25} 590 550)`}
         />
-        {/* Brazo derecho */}
-        <rect
-          x="433"
-          y="355"
-          width="52"
-          height="175"
-          rx="24"
-          fill="#FDBA74"
-          stroke="#0F172A"
-          strokeWidth="7"
-          transform={`rotate(${-12 - exhaustedAmount * 12} 459 365)`}
-        />
+
+        {/* Inhalador de salbutamol en mano */}
+        <g transform={`translate(565, ${500 + inhalerLift}) rotate(-28)`}>
+          <rect
+            x="0"
+            y="40"
+            width="62"
+            height="120"
+            rx="16"
+            fill="#38BDF8"
+            stroke="#0F172A"
+            strokeWidth="8"
+          />
+          <rect
+            x="14"
+            y="0"
+            width="34"
+            height="44"
+            rx="10"
+            fill="#E2E8F0"
+            stroke="#0F172A"
+            strokeWidth="8"
+          />
+          <path
+            d="M-35 75 L4 65 L4 95 L-35 88 Z"
+            fill="#0EA5E9"
+            stroke="#0F172A"
+            strokeWidth="7"
+          />
+        </g>
       </g>
 
-      {/* Piernas con pesadez / paresia */}
-      <rect
-        x="272"
-        y="550"
-        width="56"
-        height="270"
-        rx="26"
-        fill="#1D4ED8"
-        stroke="#0F172A"
-        strokeWidth="8"
-        transform={`rotate(${legTilt} 300 555)`}
-      />
-      <rect
-        x="352"
-        y="550"
-        width="56"
-        height="270"
-        rx="26"
-        fill="#1D4ED8"
-        stroke="#0F172A"
-        strokeWidth="8"
-        transform={`rotate(${-legTilt * 0.7} 380 555)`}
-      />
+      {/* Cabeza de Mateo */}
+      <g transform={`translate(0, ${slump + quickPulse * 3})`}>
+        <circle cx="430" cy="330" r="145" fill="#FDBA74" stroke="#0F172A" strokeWidth="9" />
+        <path
+          d="M285 305 C295 160, 565 160, 575 305 C515 240, 345 240, 285 305 Z"
+          fill="#1E293B"
+          stroke="#0F172A"
+          strokeWidth="7"
+        />
+        <ExpressiveEyes cx={430} cy={325} tired={fatigue} surprised={takingDose > 0.5} />
+        <path
+          d={
+            fatigue > 0.55
+              ? "M390 402 Q430 378 470 402"
+              : "M392 392 Q430 418 468 392"
+          }
+          fill="none"
+          stroke="#0F172A"
+          strokeWidth="8"
+          strokeLinecap="round"
+        />
+      </g>
     </svg>
   );
 };
 
-const SalbutamolMolecule: React.FC<{ x: number; y: number; scale?: number }> = ({
+const SalbutamolChemicalArt: React.FC<{ x: number; y: number; scale?: number }> = ({
   x,
   y,
   scale = 1,
 }) => {
   const frame = useCurrentFrame();
-  const rot = frame * 2;
+  const wiggle = Math.sin(frame * 0.25) * 10;
+
   return (
-    <g transform={`translate(${x}, ${y}) scale(${scale}) rotate(${rot})`}>
-      <line x1="-38" y1="-18" x2="0" y2="0" stroke="#E2E8F0" strokeWidth="7" />
-      <line x1="0" y1="0" x2="38" y2="-20" stroke="#E2E8F0" strokeWidth="7" />
-      <line x1="0" y1="0" x2="10" y2="40" stroke="#E2E8F0" strokeWidth="7" />
-      <circle cx="0" cy="0" r="22" fill="#22D3EE" stroke="#0F172A" strokeWidth="5" />
-      <circle cx="-42" cy="-20" r="15" fill="#34D399" stroke="#0F172A" strokeWidth="5" />
-      <circle cx="42" cy="-22" r="15" fill="#F472B6" stroke="#0F172A" strokeWidth="5" />
-      <circle cx="12" cy="44" r="15" fill="#FBBF24" stroke="#0F172A" strokeWidth="5" />
+    <g transform={`translate(${x}, ${y}) scale(${scale}) rotate(${wiggle})`}>
+      {/* Anillo bencénico estilizado con grupo hidroximetilo y cadena amino */}
+      <polygon
+        points="0,-55 48,-27 48,28 0,56 -48,28 -48,-27"
+        fill="#22D3EE"
+        stroke="#0F172A"
+        strokeWidth="8"
+      />
+      <circle cx="0" cy="0" r="24" fill="none" stroke="#0F172A" strokeWidth="6" />
+      <line x1="48" y1="-27" x2="95" y2="-55" stroke="#F8FAFC" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="108" cy="-63" r="18" fill="#F472B6" stroke="#0F172A" strokeWidth="6" />
+      <line x1="-48" y1="28" x2="-96" y2="56" stroke="#F8FAFC" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="-110" cy="64" r="18" fill="#34D399" stroke="#0F172A" strokeWidth="6" />
+      <line x1="0" y1="56" x2="0" y2="108" stroke="#F8FAFC" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="0" cy="124" r="20" fill="#FBBF24" stroke="#0F172A" strokeWidth="6" />
     </g>
+  );
+};
+
+const SodiumPotassiumPumpArt: React.FC<{ activeCycle: number }> = ({ activeCycle }) => {
+  const gateOpen = Math.sin(activeCycle * Math.PI * 2);
+  const kInX = interpolate(activeCycle, [0, 1], [820, 240], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const naOutX = interpolate(activeCycle, [0, 1], [260, 820], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  return (
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+      {/* Bicapa lipídica con fosfolípidos */}
+      <rect x="460" y="240" width="160" height="1440" rx="60" fill="#1E293B" opacity="0.6" />
+      {Array.from({ length: 18 }).map((_, idx) => {
+        const y = 290 + idx * 74;
+        if (Math.abs(y - 960) < 220) return null;
+        return (
+          <g key={idx}>
+            <line x1="480" y1={y} x2="540" y2={y} stroke="#94A3B8" strokeWidth="6" />
+            <line x1="600" y1={y} x2="540" y2={y} stroke="#94A3B8" strokeWidth="6" />
+            <circle cx="475" cy={y} r="24" fill="#60A5FA" stroke="#0F172A" strokeWidth="6" />
+            <circle cx="605" cy={y} r="24" fill="#60A5FA" stroke="#0F172A" strokeWidth="6" />
+          </g>
+        );
+      })}
+
+      {/* Bomba Na+/K+-ATPasa con compuertas y expresión animada */}
+      <g transform={`translate(540, 960) scale(${1 + Math.abs(gateOpen) * 0.08})`}>
+        <path
+          d="M-110 -210 C-30 -240, 30 -240, 110 -210 L135 -60 L90 0 L135 60 L110 210 C30 240, -30 240, -110 210 L-135 60 L-90 0 L-135 -60 Z"
+          fill="#F59E0B"
+          stroke="#0F172A"
+          strokeWidth="10"
+        />
+        <ellipse cx="0" cy="0" rx="68" ry="125" fill="#090D16" stroke="#0F172A" strokeWidth="7" />
+        <ExpressiveEyes cx={0} cy={-25} surprised={gateOpen > 0.3} />
+      </g>
+
+      {/* Iones K+ (morados) entrando hacia la célula */}
+      {[880, 960, 1040].map((yPos, i) => (
+        <circle
+          key={`k-${i}`}
+          cx={kInX - i * 48}
+          cy={yPos}
+          r="34"
+          fill="#A855F7"
+          stroke="#0F172A"
+          strokeWidth="6"
+        />
+      ))}
+
+      {/* Iones Na+ (naranjas) saliendo */}
+      {[780, 1140].map((yPos, i) => (
+        <circle
+          key={`na-${i}`}
+          cx={naOutX + i * 44}
+          cy={yPos}
+          r="28"
+          fill="#FB923C"
+          stroke="#0F172A"
+          strokeWidth="6"
+        />
+      ))}
+    </svg>
   );
 };
 
@@ -180,142 +330,125 @@ export const SalbutamolParesia: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Escena 1 (0..360): Respiro inicial y cansancio progresivo
-  const s1Exhaust = interpolate(frame, [90, 359], [0.1, 1], {
+  // Escena 1 (0..270): Mateo inhala, alivio inicial y luego fatiga
+  const s1Dose = interpolate(frame, [0, 90, 140], [0, 1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const s1Relief = interpolate(frame, [0, 150, 359], [1, 0.4, 0], {
+  const s1Fatigue = interpolate(frame, [110, 269], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // Escena 2 (360..720): Molécula de salbutamol viaja y encaja en receptor beta-2
-  const s2Frame = frame - 360;
-  const molX = interpolate(s2Frame, [0, 240], [160, 520], {
+  // Escena 2 (270..540): Molécula de salbutamol viaja y encaja en receptor beta-2
+  const s2Frame = frame - 270;
+  const molX = interpolate(s2Frame, [0, 180], [180, 520], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const molY = interpolate(s2Frame, [0, 240], [420, 500], {
+  const molY = interpolate(s2Frame, [0, 180], [560, 960], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const receptorGlow = spring({
-    frame: Math.max(0, s2Frame - 220),
+  const docked = spring({
+    frame: Math.max(0, s2Frame - 175),
     fps,
-    config: { damping: 12 },
+    config: { damping: 10, stiffness: 150 },
   });
 
-  // Escena 3 (720..1080): Cascada interna Gs -> AC -> AMPc -> PKA
-  const s3Frame = frame - 720;
-  const cascadeProgress = interpolate(s3Frame, [0, 320], [0, 4], {
+  // Escena 3 (540..810): Cascada intracelular rápida Gs -> AC -> AMPc -> PKA
+  const s3Frame = frame - 540;
+  const stepWave = interpolate(s3Frame, [0, 240], [0, 4], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // Escena 4 (1080..1440): Bomba Na+/K+-ATPasa metiendo iones K+ (morados) hacia adentro
-  const s4Frame = frame - 1080;
-  const pumpCycle = (s4Frame % 90) / 90;
-  const kTravelX = interpolate(pumpCycle, [0, 1], [780, 260], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  // Escena 4 (810..1140): Bomba Na+/K+-ATPasa activa moviendo iones
+  const s4Frame = frame - 810;
+  const pumpCycle = (s4Frame % 65) / 65;
 
-  // Escena 5 (1440..1800): Vaciado de K+ externo y caída de excitabilidad
-  const s5Frame = frame - 1440;
-  const kOutsideCount = Math.max(2, Math.round(interpolate(s5Frame, [0, 320], [14, 2], {
+  // Escena 5 (1140..1440): Vaciado rápido de K+ extracelular
+  const s5Frame = frame - 1140;
+  const remainingK = Math.max(1, Math.round(interpolate(s5Frame, [0, 240], [15, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   })));
 
-  // Escena 6 (1800..2250): Mateo agotado / paresia en piernas
-  const s6Frame = frame - 1800;
-  const s6Exhaust = interpolate(s6Frame, [0, 180], [0.7, 1], {
+  // Escena 6 (1440..1800): Mateo cansado con paresia en las piernas
+  const s6Frame = frame - 1440;
+  const s6Fatigue = interpolate(s6Frame, [0, 120], [0.75, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // Escena 7 (2250..2700): Secuencia visual completa de cierre
-  const s7Frame = frame - 2250;
-  const pulse = 1 + Math.sin((s7Frame / fps) * Math.PI * 3) * 0.05;
-
   return (
-    <AbsoluteFill style={{ backgroundColor: "#060B19" }}>
-      {/* Escena 1: Mateo aliviado al respirar y luego cansado */}
-      <Sequence from={0} durationInFrames={360}>
+    <AbsoluteFill style={{ backgroundColor: "#070B16" }}>
+      {/* Escena 1: Toma del salbutamol y cansancio posterior */}
+      <Sequence from={0} durationInFrames={270}>
         <AbsoluteFill
           style={{
-            background: "radial-gradient(circle at 50% 35%, #1E293B 0%, #060B19 80%)",
+            background: "radial-gradient(circle at 50% 35%, #1E293B 0%, #070B16 82%)",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <MateoVisual exhaustedAmount={s1Exhaust} breathingRelief={s1Relief} />
+          <MateoSceneCharacter takingDose={s1Dose} fatigue={s1Fatigue} />
         </AbsoluteFill>
       </Sequence>
 
-      {/* Escena 2: Molécula de salbutamol uniéndose a receptor beta-2 en membrana */}
-      <Sequence from={360} durationInFrames={360}>
+      {/* Escena 2: Molécula de salbutamol uniéndose al receptor beta-2 */}
+      <Sequence from={270} durationInFrames={270}>
         <AbsoluteFill
           style={{
-            background: "linear-gradient(180deg, #082F49 0%, #060B19 100%)",
+            background: "linear-gradient(180deg, #082F49 0%, #070B16 100%)",
           }}
         >
           <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-            {/* Bicapa lipídica de membrana */}
-            <rect x="520" y="180" width="90" height="1560" rx="45" fill="#1E3A8A" opacity="0.55" />
-            {Array.from({ length: 24 }).map((_, i) => {
-              const yPos = 220 + i * 62;
+            <rect x="550" y="220" width="120" height="1480" rx="50" fill="#1E3A8A" opacity="0.65" />
+            {Array.from({ length: 18 }).map((_, idx) => {
+              const y = 260 + idx * 80;
               return (
-                <g key={i}>
-                  <circle cx="535" cy={yPos} r="22" fill="#60A5FA" stroke="#0F172A" strokeWidth="4" />
-                  <circle cx="595" cy={yPos} r="22" fill="#60A5FA" stroke="#0F172A" strokeWidth="4" />
+                <g key={idx}>
+                  <circle cx="565" cy={y} r="24" fill="#38BDF8" stroke="#0F172A" strokeWidth="5" />
+                  <circle cx="655" cy={y} r="24" fill="#38BDF8" stroke="#0F172A" strokeWidth="5" />
                 </g>
               );
             })}
 
-            {/* Receptor beta-2 dibujado en la membrana */}
-            <g transform="translate(565, 500)">
+            {/* Receptor beta-2 con sitio de unión en forma de C */}
+            <g transform={`translate(610, 960) scale(${1 + docked * 0.12})`}>
               <path
-                d="M-65 -95 C15 -95, 55 -45, 55 0 C55 45, 15 95, -65 95 L-35 45 L-35 -45 Z"
-                fill={receptorGlow > 0.3 ? "#22D3EE" : "#0284C7"}
+                d="M-75 -135 C25 -135, 80 -70, 80 0 C80 70, 25 135, -75 135 L-35 70 L-35 -70 Z"
+                fill={docked > 0.2 ? "#22D3EE" : "#0284C7"}
                 stroke="#0F172A"
-                strokeWidth="8"
+                strokeWidth="9"
               />
-              <circle
-                cx="10"
-                cy="0"
-                r={55 + receptorGlow * 25}
-                fill="none"
-                stroke="#67E8F9"
-                strokeWidth="6"
-                opacity={receptorGlow * 0.7}
-              />
+              <ExpressiveEyes cx={5} cy={-15} surprised={docked > 0.2} />
             </g>
 
-            {/* Molécula animada de salbutamol */}
-            <SalbutamolMolecule x={molX} y={molY} scale={1.7} />
+            <SalbutamolChemicalArt x={molX} y={molY} scale={1.45} />
           </svg>
         </AbsoluteFill>
       </Sequence>
 
-      {/* Escena 3: Cascada intracelular animada (4 eslabones conectados) */}
-      <Sequence from={720} durationInFrames={360}>
+      {/* Escena 3: Cascada intracelular Gs -> AC -> AMPc -> PKA */}
+      <Sequence from={540} durationInFrames={270}>
         <AbsoluteFill
           style={{
-            background: "linear-gradient(180deg, #2E1065 0%, #060B19 100%)",
+            background: "linear-gradient(180deg, #2E1065 0%, #070B16 100%)",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
           <svg width="1080" height="1920" viewBox="0 0 1080 1920">
             {[
-              { y: 420, color: "#C084FC", r: 95 },
-              { y: 720, color: "#A855F7", r: 105 },
-              { y: 1020, color: "#E879F9", r: 115 },
-              { y: 1320, color: "#F472B6", r: 125 },
+              { y: 380, r: 105, fill: "#C084FC" },
+              { y: 720, r: 115, fill: "#A855F7" },
+              { y: 1060, r: 125, fill: "#E879F9" },
+              { y: 1400, r: 135, fill: "#F472B6" },
             ].map((node, idx) => {
-              const active = cascadeProgress >= idx;
+              const lit = stepWave >= idx;
+              const pulseScale = lit ? 1 + Math.sin(s3Frame * 0.35 - idx) * 0.08 : 0.92;
               return (
                 <g key={idx}>
                   {idx < 3 && (
@@ -323,21 +456,23 @@ export const SalbutamolParesia: React.FC = () => {
                       x1="540"
                       y1={node.y + node.r}
                       x2="540"
-                      y2={node.y + 300 - 105}
-                      stroke={cascadeProgress > idx + 0.4 ? "#F0ABFC" : "#334155"}
-                      strokeWidth="14"
-                      strokeDasharray="24 16"
+                      y2={node.y + 340 - 120}
+                      stroke={stepWave > idx + 0.35 ? "#F5D0FE" : "#334155"}
+                      strokeWidth="16"
+                      strokeLinecap="round"
                     />
                   )}
-                  <circle
-                    cx="540"
-                    cy={node.y}
-                    r={node.r}
-                    fill={active ? node.color : "#1E293B"}
-                    stroke="#F8FAFC"
-                    strokeWidth={active ? "8" : "4"}
-                    opacity={active ? 1 : 0.35}
-                  />
+                  <g transform={`translate(540, ${node.y}) scale(${pulseScale})`}>
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r={node.r}
+                      fill={lit ? node.fill : "#1E293B"}
+                      stroke="#0F172A"
+                      strokeWidth="9"
+                    />
+                    <ExpressiveEyes cx={0} cy={-8} surprised={lit} />
+                  </g>
                 </g>
               );
             })}
@@ -345,131 +480,66 @@ export const SalbutamolParesia: React.FC = () => {
         </AbsoluteFill>
       </Sequence>
 
-      {/* Escena 4: Bomba Na+/K+-ATPasa metiendo iones K+ hacia el interior */}
-      <Sequence from={1080} durationInFrames={360}>
+      {/* Escena 4: Bomba Na+/K+-ATPasa activa */}
+      <Sequence from={810} durationInFrames={330}>
         <AbsoluteFill
           style={{
-            background: "linear-gradient(180deg, #451A03 0%, #060B19 100%)",
+            background: "linear-gradient(180deg, #451A03 0%, #070B16 100%)",
+          }}
+        >
+          <SodiumPotassiumPumpArt activeCycle={pumpCycle} />
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Escena 5: Caída de potasio extracelular */}
+      <Sequence from={1140} durationInFrames={300}>
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(180deg, #500724 0%, #070B16 100%)",
           }}
         >
           <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-            {/* Membrana */}
-            <rect x="500" y="250" width="80" height="1420" rx="40" fill="#334155" />
-
-            {/* Bomba proteica con compuerta animada */}
-            <g transform={`translate(540, 960) scale(${1 + Math.sin(pumpCycle * Math.PI) * 0.12})`}>
-              <rect
-                x="-85"
-                y="-150"
-                width="170"
-                height="300"
-                rx="48"
-                fill="#F59E0B"
-                stroke="#0F172A"
-                strokeWidth="8"
-              />
-              <ellipse cx="0" cy="0" rx="58" ry="95" fill="#060B19" />
-            </g>
-
-            {/* Iones K+ (morados) desplazándose de derecha (exterior) a izquierda (interior) */}
-            {[840, 960, 1080].map((yPos, idx) => (
-              <circle
-                key={idx}
-                cx={kTravelX - idx * 45}
-                cy={yPos}
-                r="34"
-                fill="#A855F7"
-                stroke="#F3E8FF"
-                strokeWidth="6"
-              />
-            ))}
+            <rect x="515" y="220" width="50" height="1480" rx="25" fill="#F472B6" opacity="0.45" />
+            {Array.from({ length: remainingK }).map((_, idx) => {
+              const col = idx % 3;
+              const row = Math.floor(idx / 3);
+              const cx = 640 + col * 135;
+              const cy = 480 + row * 155;
+              return (
+                <g key={idx} transform={`translate(${cx}, ${cy})`}>
+                  <circle cx="0" cy="0" r="42" fill="#C084FC" stroke="#0F172A" strokeWidth="7" />
+                  <ExpressiveEyes cx={0} cy={-4} tired={0.7} />
+                </g>
+              );
+            })}
+            {Array.from({ length: 12 }).map((_, idx) => {
+              const col = idx % 3;
+              const row = Math.floor(idx / 3);
+              const cx = 150 + col * 115;
+              const cy = 480 + row * 145;
+              return (
+                <g key={idx} transform={`translate(${cx}, ${cy})`}>
+                  <circle cx="0" cy="0" r="38" fill="#9333EA" stroke="#0F172A" strokeWidth="6" />
+                </g>
+              );
+            })}
           </svg>
         </AbsoluteFill>
       </Sequence>
 
-      {/* Escena 5: Caída de iones K+ extracelulares */}
+      {/* Escena 6: Mateo agotado con paresia */}
       <Sequence from={1440} durationInFrames={360}>
         <AbsoluteFill
           style={{
-            background: "linear-gradient(180deg, #500724 0%, #060B19 100%)",
-          }}
-        >
-          <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-            {/* Zona extracelular vaciándose de esferas moradas */}
-            {Array.from({ length: kOutsideCount }).map((_, i) => {
-              const col = i % 3;
-              const row = Math.floor(i / 3);
-              const cx = 640 + col * 130;
-              const cy = 540 + row * 140;
-              return (
-                <circle
-                  key={i}
-                  cx={cx}
-                  cy={cy}
-                  r="36"
-                  fill="#C084FC"
-                  stroke="#0F172A"
-                  strokeWidth="6"
-                />
-              );
-            })}
-
-            {/* Zona intracelular con alta acumulación */}
-            {Array.from({ length: 12 }).map((_, i) => {
-              const col = i % 3;
-              const row = Math.floor(i / 3);
-              const cx = 160 + col * 110;
-              const cy = 540 + row * 130;
-              return (
-                <circle
-                  key={i}
-                  cx={cx}
-                  cy={cy}
-                  r="34"
-                  fill="#9333EA"
-                  stroke="#E9D5FF"
-                  strokeWidth="5"
-                />
-              );
-            })}
-          </svg>
-        </AbsoluteFill>
-      </Sequence>
-
-      {/* Escena 6: Mateo cansado / paresia en las piernas */}
-      <Sequence from={1800} durationInFrames={450}>
-        <AbsoluteFill
-          style={{
-            background: "radial-gradient(circle at 50% 45%, #7F1D1D 0%, #060B19 82%)",
+            background: "radial-gradient(circle at 50% 45%, #7F1D1D 0%, #070B16 82%)",
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <MateoVisual exhaustedAmount={s6Exhaust} breathingRelief={0} />
-        </AbsoluteFill>
-      </Sequence>
-
-      {/* Escena 7: Cierre visual con molécula, receptor, bomba y Mateo */}
-      <Sequence from={2250} durationInFrames={450}>
-        <AbsoluteFill
-          style={{
-            background: "linear-gradient(180deg, #052E16 0%, #060B19 100%)",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-            <g transform={`translate(540, 960) scale(${pulse})`}>
-              <SalbutamolMolecule x={0} y={-420} scale={2.2} />
-              <line x1="0" y1="-320" x2="0" y2="-160" stroke="#4ADE80" strokeWidth="14" />
-              <circle cx="0" cy="-80" r="95" fill="#22D3EE" stroke="#0F172A" strokeWidth="8" />
-              <line x1="0" y1="15" x2="0" y2="175" stroke="#4ADE80" strokeWidth="14" />
-              <circle cx="0" cy="255" r="95" fill="#A855F7" stroke="#0F172A" strokeWidth="8" />
-            </g>
-          </svg>
+          <MateoSceneCharacter takingDose={0} fatigue={s6Fatigue} />
         </AbsoluteFill>
       </Sequence>
     </AbsoluteFill>
   );
 };
-    
+  
