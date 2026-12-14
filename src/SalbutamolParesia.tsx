@@ -8,553 +8,468 @@ import {
   useVideoConfig,
 } from "remotion";
 
-type SceneProps = {
-  stepBadge: string;
-  title: string;
-  subtitle: string;
-  narration: string;
-  accentColor: string;
-  bgGradient: string;
-  children: React.ReactNode;
-};
-
-const SceneLayout: React.FC<SceneProps> = ({
-  stepBadge,
-  title,
-  subtitle,
-  narration,
-  accentColor,
-  bgGradient,
-  children,
-}) => {
+const MateoVisual: React.FC<{
+  exhaustedAmount: number;
+  breathingRelief: number;
+}> = ({ exhaustedAmount, breathingRelief }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const enter = spring({
-    frame,
-    fps,
-    config: { damping: 16, stiffness: 120 },
+  const breath = Math.sin((frame / fps) * Math.PI * (2 + breathingRelief * 1.5));
+  const slumpY = interpolate(exhaustedAmount, [0, 1], [0, 26], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
   });
-
-  const fadeOut = interpolate(frame, [330, 359], [1, 0.25], {
+  const legTilt = interpolate(exhaustedAmount, [0, 1], [3, 18], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const eyeDroop = interpolate(exhaustedAmount, [0, 1], [0, 7], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
-    <AbsoluteFill
-      style={{
-        background: bgGradient,
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        color: "#F8FAFC",
-        padding: 56,
-        justifyContent: "space-between",
-        opacity: fadeOut,
-      }}
-    >
-      {/* Encabezado y etiqueta en pantalla */}
-      <div
-        style={{
-          transform: `translateY(${interpolate(enter, [0, 1], [-30, 0])}px)`,
-          opacity: enter,
-        }}
+    <svg width="680" height="980" viewBox="0 0 680 980">
+      {/* Halo de aire en pecho al respirar */}
+      <circle
+        cx="340"
+        cy="450"
+        r={110 + breath * 14 * breathingRelief}
+        fill="none"
+        stroke="#38BDF8"
+        strokeWidth="8"
+        opacity={0.35 + breathingRelief * 0.35}
+      />
+
+      {/* Inhalador dibujado en mano */}
+      <g
+        transform={`translate(455, ${370 + slumpY * 0.6}) rotate(${-18 - exhaustedAmount * 22})`}
       >
-        <div
-          style={{
-            display: "inline-block",
-            backgroundColor: accentColor,
-            color: "#090D16",
-            fontWeight: 800,
-            fontSize: 28,
-            padding: "10px 22px",
-            borderRadius: 999,
-            marginBottom: 20,
-            letterSpacing: 0.4,
-          }}
-        >
-          {stepBadge}
-        </div>
+        <rect x="0" y="28" width="44" height="84" rx="10" fill="#0EA5E9" stroke="#0F172A" strokeWidth="6" />
+        <rect x="10" y="0" width="24" height="32" rx="6" fill="#E2E8F0" stroke="#0F172A" strokeWidth="6" />
+        <path d="M40 52 L72 44 L72 68 L40 62 Z" fill="#38BDF8" stroke="#0F172A" strokeWidth="5" />
+      </g>
 
-        <h1
-          style={{
-            fontSize: 54,
-            lineHeight: 1.12,
-            margin: "0 0 14px 0",
-            fontWeight: 900,
-          }}
-        >
-          {title}
-        </h1>
+      {/* Cabeza */}
+      <g transform={`translate(0, ${slumpY + breath * 3})`}>
+        <circle cx="340" cy="215" r="105" fill="#FDBA74" stroke="#0F172A" strokeWidth="8" />
+        <path
+          d="M235 195 C242 95, 438 95, 445 195 C400 148, 280 148, 235 195 Z"
+          fill="#1E293B"
+        />
 
-        <div
-          style={{
-            fontSize: 32,
-            color: "#E2E8F0",
-            backgroundColor: "rgba(15, 23, 42, 0.65)",
-            border: `2px solid ${accentColor}`,
-            borderRadius: 20,
-            padding: "14px 22px",
-            fontWeight: 700,
-          }}
-        >
-          {subtitle}
-        </div>
-      </div>
+        {/* Ojos cansados / entrecerrados */}
+        <circle cx="300" cy="215" r="14" fill="#0F172A" />
+        <circle cx="380" cy="215" r="14" fill="#0F172A" />
+        <path
+          d={`M282 ${200 + eyeDroop} Q300 ${212 + eyeDroop} 318 ${202 + eyeDroop}`}
+          fill="none"
+          stroke="#0F172A"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M362 ${202 + eyeDroop} Q380 ${212 + eyeDroop} 398 ${200 + eyeDroop}`}
+          fill="none"
+          stroke="#0F172A"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
 
-      {/* Escenario animado central */}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transform: `scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
-        }}
-      >
-        {children}
-      </div>
+        {/* Expresión de cansancio / debilidad */}
+        <path
+          d={
+            exhaustedAmount > 0.5
+              ? "M308 268 Q340 250 372 268"
+              : "M310 262 Q340 276 370 262"
+          }
+          fill="none"
+          stroke="#0F172A"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+      </g>
 
-      {/* Locución / subtítulo narrativo inferior */}
-      <div
-        style={{
-          backgroundColor: "rgba(2, 6, 23, 0.84)",
-          borderLeft: `8px solid ${accentColor}`,
-          borderRadius: 24,
-          padding: "26px 30px",
-        }}
-      >
-        <p
-          style={{
-            margin: 0,
-            fontSize: 33,
-            lineHeight: 1.38,
-            color: "#F1F5F9",
-            fontWeight: 500,
-          }}
-        >
-          {narration}
-        </p>
-      </div>
-    </AbsoluteFill>
+      {/* Torso */}
+      <g transform={`translate(0, ${slumpY * 0.8 + breath * 4})`}>
+        <rect
+          x="255"
+          y="330"
+          width="170"
+          height="230"
+          rx="42"
+          fill="#38BDF8"
+          stroke="#0F172A"
+          strokeWidth="8"
+        />
+        {/* Brazo izquierdo caído */}
+        <rect
+          x="195"
+          y="355"
+          width="52"
+          height="175"
+          rx="24"
+          fill="#FDBA74"
+          stroke="#0F172A"
+          strokeWidth="7"
+          transform={`rotate(${8 + exhaustedAmount * 14} 221 365)`}
+        />
+        {/* Brazo derecho */}
+        <rect
+          x="433"
+          y="355"
+          width="52"
+          height="175"
+          rx="24"
+          fill="#FDBA74"
+          stroke="#0F172A"
+          strokeWidth="7"
+          transform={`rotate(${-12 - exhaustedAmount * 12} 459 365)`}
+        />
+      </g>
+
+      {/* Piernas con pesadez / paresia */}
+      <rect
+        x="272"
+        y="550"
+        width="56"
+        height="270"
+        rx="26"
+        fill="#1D4ED8"
+        stroke="#0F172A"
+        strokeWidth="8"
+        transform={`rotate(${legTilt} 300 555)`}
+      />
+      <rect
+        x="352"
+        y="550"
+        width="56"
+        height="270"
+        rx="26"
+        fill="#1D4ED8"
+        stroke="#0F172A"
+        strokeWidth="8"
+        transform={`rotate(${-legTilt * 0.7} 380 555)`}
+      />
+    </svg>
   );
 };
 
-const MateoCharacter: React.FC<{
-  mood: "relief-weak" | "weak";
-  energyPercent: number;
-}> = ({ mood, energyPercent }) => {
+const SalbutamolMolecule: React.FC<{ x: number; y: number; scale?: number }> = ({
+  x,
+  y,
+  scale = 1,
+}) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  const bounce = Math.sin((frame / fps) * Math.PI * 2) * 8;
-  const legDroop = mood === "weak" ? 12 : 6;
-
+  const rot = frame * 2;
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <svg width="360" height="440" viewBox="0 0 360 440">
-        {/* Cabeza de Mateo */}
-        <circle
-          cx="180"
-          cy="115"
-          r="68"
-          fill="#FDBA74"
-          stroke="#0F172A"
-          strokeWidth="6"
-          transform={`translate(0, ${bounce * 0.5})`}
-        />
-        {/* Cabello */}
-        <path
-          d="M112 105 C115 45, 245 45, 248 105 C220 75, 140 75, 112 105 Z"
-          fill="#1E293B"
-          transform={`translate(0, ${bounce * 0.5})`}
-        />
-        {/* Ojos */}
-        <circle cx="155" cy="115" r="9" fill="#0F172A" transform={`translate(0, ${bounce * 0.5})`} />
-        <circle cx="205" cy="115" r="9" fill="#0F172A" transform={`translate(0, ${bounce * 0.5})`} />
-        {/* Boca */}
-        {mood === "relief-weak" ? (
-          <path
-            d="M158 145 Q180 160 202 145"
-            fill="none"
-            stroke="#0F172A"
-            strokeWidth="6"
-            strokeLinecap="round"
-            transform={`translate(0, ${bounce * 0.5})`}
-          />
-        ) : (
-          <path
-            d="M158 152 Q180 138 202 152"
-            fill="none"
-            stroke="#0F172A"
-            strokeWidth="6"
-            strokeLinecap="round"
-            transform={`translate(0, ${bounce * 0.5})`}
-          />
-        )}
-
-        {/* Torso */}
-        <rect
-          x="125"
-          y="188"
-          width="110"
-          height="125"
-          rx="26"
-          fill="#38BDF8"
-          stroke="#0F172A"
-          strokeWidth="6"
-          transform={`translate(0, ${bounce * 0.3})`}
-        />
-        <text
-          x="180"
-          y="255"
-          textAnchor="middle"
-          fill="#0F172A"
-          fontSize="24"
-          fontWeight="900"
-        >
-          MATEO
-        </text>
-
-        {/* Piernas con sensación de pesadez / paresia */}
-        <rect
-          x="135"
-          y="310"
-          width="32"
-          height="105"
-          rx="14"
-          fill="#1E3A8A"
-          stroke="#0F172A"
-          strokeWidth="6"
-          transform={`rotate(${legDroop} 151 310)`}
-        />
-        <rect
-          x="193"
-          y="310"
-          width="32"
-          height="105"
-          rx="14"
-          fill="#1E3A8A"
-          stroke="#0F172A"
-          strokeWidth="6"
-          transform={`rotate(${-legDroop} 209 310)`}
-        />
-      </svg>
-
-      {/* Barra de fuerza muscular */}
-      <div
-        style={{
-          width: 420,
-          backgroundColor: "#0F172A",
-          borderRadius: 18,
-          padding: 12,
-          border: "2px solid #475569",
-          marginTop: 12,
-        }}
-      >
-        <div style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          Fuerza en piernas: {Math.round(energyPercent)}%
-        </div>
-        <div
-          style={{
-            width: "100%",
-            height: 26,
-            backgroundColor: "#1E293B",
-            borderRadius: 12,
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              width: `${Math.max(8, Math.min(100, energyPercent))}%`,
-              height: "100%",
-              backgroundColor: energyPercent > 50 ? "#22C55E" : "#EF4444",
-            }}
-          />
-        </div>
-      </div>
-    </div>
+    <g transform={`translate(${x}, ${y}) scale(${scale}) rotate(${rot})`}>
+      <line x1="-38" y1="-18" x2="0" y2="0" stroke="#E2E8F0" strokeWidth="7" />
+      <line x1="0" y1="0" x2="38" y2="-20" stroke="#E2E8F0" strokeWidth="7" />
+      <line x1="0" y1="0" x2="10" y2="40" stroke="#E2E8F0" strokeWidth="7" />
+      <circle cx="0" cy="0" r="22" fill="#22D3EE" stroke="#0F172A" strokeWidth="5" />
+      <circle cx="-42" cy="-20" r="15" fill="#34D399" stroke="#0F172A" strokeWidth="5" />
+      <circle cx="42" cy="-22" r="15" fill="#F472B6" stroke="#0F172A" strokeWidth="5" />
+      <circle cx="12" cy="44" r="15" fill="#FBBF24" stroke="#0F172A" strokeWidth="5" />
+    </g>
   );
 };
 
 export const SalbutamolParesia: React.FC = () => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
 
-  const scene1Energy = interpolate(frame, [0, 359], [85, 42], {
+  // Escena 1 (0..360): Respiro inicial y cansancio progresivo
+  const s1Exhaust = interpolate(frame, [90, 359], [0.1, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const s1Relief = interpolate(frame, [0, 150, 359], [1, 0.4, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const scene4KOutside = interpolate(frame % 360, [0, 359], [90, 30], {
+  // Escena 2 (360..720): Molécula de salbutamol viaja y encaja en receptor beta-2
+  const s2Frame = frame - 360;
+  const molX = interpolate(s2Frame, [0, 240], [160, 520], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const molY = interpolate(s2Frame, [0, 240], [420, 500], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const receptorGlow = spring({
+    frame: Math.max(0, s2Frame - 220),
+    fps,
+    config: { damping: 12 },
+  });
+
+  // Escena 3 (720..1080): Cascada interna Gs -> AC -> AMPc -> PKA
+  const s3Frame = frame - 720;
+  const cascadeProgress = interpolate(s3Frame, [0, 320], [0, 4], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const scene5Excitability = interpolate(frame % 360, [0, 359], [85, 28], {
+  // Escena 4 (1080..1440): Bomba Na+/K+-ATPasa metiendo iones K+ (morados) hacia adentro
+  const s4Frame = frame - 1080;
+  const pumpCycle = (s4Frame % 90) / 90;
+  const kTravelX = interpolate(pumpCycle, [0, 1], [780, 260], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const scene6Strength = interpolate(frame % 360, [0, 359], [65, 22], {
+  // Escena 5 (1440..1800): Vaciado de K+ externo y caída de excitabilidad
+  const s5Frame = frame - 1440;
+  const kOutsideCount = Math.max(2, Math.round(interpolate(s5Frame, [0, 320], [14, 2], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  })));
+
+  // Escena 6 (1800..2250): Mateo agotado / paresia en piernas
+  const s6Frame = frame - 1800;
+  const s6Exhaust = interpolate(s6Frame, [0, 180], [0.7, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const cascadeStep = Math.floor(((frame % 360) / 360) * 4);
+  // Escena 7 (2250..2700): Secuencia visual completa de cierre
+  const s7Frame = frame - 2250;
+  const pulse = 1 + Math.sin((s7Frame / fps) * Math.PI * 3) * 0.05;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#020617" }}>
-      {/* Escena 1: El gancho (0:00 - 0:12) */}
+    <AbsoluteFill style={{ backgroundColor: "#060B19" }}>
+      {/* Escena 1: Mateo aliviado al respirar y luego cansado */}
       <Sequence from={0} durationInFrames={360}>
-        <SceneLayout
-          stepBadge="HISTORIA DE MATEO • INICIO"
-          title="Respira mejor, pero siente las piernas apagadas"
-          subtitle="Salbutamol -> ¿Por qué debilidad muscular (paresia)?"
-          narration="Mateo usa salbutamol para frenar una crisis respiratoria. El aire entra mejor, pero horas después siente las piernas pesadas y débiles, como si le hubieran bajado el interruptor."
-          accentColor="#38BDF8"
-          bgGradient="linear-gradient(180deg, #0F172A 0%, #1E293B 100%)"
+        <AbsoluteFill
+          style={{
+            background: "radial-gradient(circle at 50% 35%, #1E293B 0%, #060B19 80%)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <MateoCharacter mood="relief-weak" energyPercent={scene1Energy} />
-        </SceneLayout>
+          <MateoVisual exhaustedAmount={s1Exhaust} breathingRelief={s1Relief} />
+        </AbsoluteFill>
       </Sequence>
 
-      {/* Escena 2: Receptor beta-2 en músculo esquelético (0:12 - 0:24) */}
+      {/* Escena 2: Molécula de salbutamol uniéndose a receptor beta-2 en membrana */}
       <Sequence from={360} durationInFrames={360}>
-        <SceneLayout
-          stepBadge="PASO 1 • RECEPTOR β₂"
-          title="El salbutamol llega al músculo esquelético"
-          subtitle="1. Unión a receptor β₂ en músculo esquelético"
-          narration="Paso uno: el salbutamol es un agonista beta-2-adrenérgico. Además de actuar en los bronquios, circula en sangre y se une a receptores beta-2 presentes en la membrana del músculo esquelético."
-          accentColor="#22D3EE"
-          bgGradient="linear-gradient(180deg, #082F49 0%, #0F172A 100%)"
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(180deg, #082F49 0%, #060B19 100%)",
+          }}
         >
-          <div style={{ textAlign: "center" }}>
-            <div
-              style={{
-                backgroundColor: "#0284C7",
-                padding: "28px 42px",
-                borderRadius: 28,
-                fontSize: 38,
-                fontWeight: 800,
-                marginBottom: 26,
-              }}
-            >
-              Molécula de Salbutamol
-            </div>
-            <div style={{ fontSize: 44, marginBottom: 26 }}>⬇️ se une a ⬇️</div>
-            <div
-              style={{
-                backgroundColor: "#164E63",
-                border: "4px solid #22D3EE",
-                padding: "32px 46px",
-                borderRadius: 28,
-                fontSize: 40,
-                fontWeight: 900,
-              }}
-            >
-              Receptor β₂ (Fibra muscular)
-            </div>
-          </div>
-        </SceneLayout>
-      </Sequence>
-
-      {/* Escena 3: Cascada Gs -> AC -> AMPc -> PKA (0:24 - 0:36) */}
-      <Sequence from={720} durationInFrames={360}>
-        <SceneLayout
-          stepBadge="PASO 2 • SEÑAL INTRACELULAR"
-          title="Se enciende la cascada dentro de la célula"
-          subtitle="2. Cascada Gs -> AC -> AMPc -> PKA"
-          narration="Paso dos: al activarse el receptor beta-2, estimula la proteína Gs, esta activa la adenilato ciclasa, sube el AMPc intracelular y se activa la proteína cinasa A, o PKA."
-          accentColor="#A855F7"
-          bgGradient="linear-gradient(180deg, #2E1065 0%, #0F172A 100%)"
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 20, width: "100%" }}>
-            {[
-              "1. Proteína Gs activada",
-              "2. Adenilato ciclasa (AC)",
-              "3. Aumento de AMPc",
-              "4. Activación de PKA",
-            ].map((item, idx) => {
-              const active = idx <= cascadeStep;
+          <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+            {/* Bicapa lipídica de membrana */}
+            <rect x="520" y="180" width="90" height="1560" rx="45" fill="#1E3A8A" opacity="0.55" />
+            {Array.from({ length: 24 }).map((_, i) => {
+              const yPos = 220 + i * 62;
               return (
-                <div
-                  key={item}
-                  style={{
-                    padding: "24px 32px",
-                    borderRadius: 22,
-                    fontSize: 36,
-                    fontWeight: 800,
-                    backgroundColor: active ? "#7E22CE" : "#1E293B",
-                    border: active ? "3px solid #E9D5FF" : "2px solid #334155",
-                    opacity: active ? 1 : 0.45,
-                  }}
-                >
-                  {item}
-                </div>
+                <g key={i}>
+                  <circle cx="535" cy={yPos} r="22" fill="#60A5FA" stroke="#0F172A" strokeWidth="4" />
+                  <circle cx="595" cy={yPos} r="22" fill="#60A5FA" stroke="#0F172A" strokeWidth="4" />
+                </g>
               );
             })}
-          </div>
-        </SceneLayout>
-      </Sequence>
 
-      {/* Escena 4: Bomba Na+/K+-ATPasa mete K+ a la célula (0:36 - 0:48) */}
-      <Sequence from={1080} durationInFrames={360}>
-        <SceneLayout
-          stepBadge="PASO 3 • BOMBA Na⁺/K⁺-ATPasa"
-          title="La bomba mete potasio hacia el interior celular"
-          subtitle="3. Bomba Na⁺/K⁺-ATPasa activa -> entra K⁺ a la célula"
-          narration="Paso tres: el estímulo beta-2 acelera la bomba sodio-potasio-ATPasa en la membrana muscular. La bomba introduce potasio desde el exterior hacia adentro de la célula."
-          accentColor="#F59E0B"
-          bgGradient="linear-gradient(180deg, #451A03 0%, #0F172A 100%)"
-        >
-          <div style={{ width: "100%", textAlign: "center" }}>
-            <div
-              style={{
-                backgroundColor: "#D97706",
-                color: "#090D16",
-                padding: "28px 36px",
-                borderRadius: 26,
-                fontSize: 38,
-                fontWeight: 900,
-                marginBottom: 32,
-              }}
-            >
-              Bomba Na⁺/K⁺-ATPasa acelerada
-            </div>
-            <div style={{ fontSize: 34, fontWeight: 700, marginBottom: 14 }}>
-              Potasio (K⁺) disponible fuera de la célula: {Math.round(scene4KOutside)}%
-            </div>
-            <div
-              style={{
-                width: "100%",
-                height: 30,
-                backgroundColor: "#1E293B",
-                borderRadius: 14,
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: `${scene4KOutside}%`,
-                  height: "100%",
-                  backgroundColor: "#FBBF24",
-                }}
+            {/* Receptor beta-2 dibujado en la membrana */}
+            <g transform="translate(565, 500)">
+              <path
+                d="M-65 -95 C15 -95, 55 -45, 55 0 C55 45, 15 95, -65 95 L-35 45 L-35 -45 Z"
+                fill={receptorGlow > 0.3 ? "#22D3EE" : "#0284C7"}
+                stroke="#0F172A"
+                strokeWidth="8"
               />
-            </div>
-          </div>
-        </SceneLayout>
-      </Sequence>
-
-      {/* Escena 5: Cae el K+ extracelular y cambia la excitabilidad (0:48 - 1:00) */}
-      <Sequence from={1440} durationInFrames={360}>
-        <SceneLayout
-          stepBadge="PASO 4 • POTENCIAL DE MEMBRANA"
-          title="Baja el potasio en sangre y cambia la excitabilidad"
-          subtitle="4. Baja el K⁺ extracelular -> cambia el potencial de membrana"
-          narration="Paso cuatro: al entrar potasio a las células, baja su nivel extracelular (hipopotasemia). Ese cambio altera el gradiente de potasio y modifica la excitabilidad eléctrica de la fibra muscular."
-          accentColor="#EC4899"
-          bgGradient="linear-gradient(180deg, #500724 0%, #0F172A 100%)"
-        >
-          <div style={{ width: "100%", textAlign: "center" }}>
-            <div
-              style={{
-                backgroundColor: "#BE185D",
-                padding: "26px 34px",
-                borderRadius: 24,
-                fontSize: 38,
-                fontWeight: 900,
-                marginBottom: 28,
-              }}
-            >
-              Hipopotasemia (↓ K⁺ extracelular)
-            </div>
-            <div style={{ fontSize: 34, fontWeight: 700, marginBottom: 14 }}>
-              Capacidad de respuesta eléctrica: {Math.round(scene5Excitability)}%
-            </div>
-            <div
-              style={{
-                width: "100%",
-                height: 30,
-                backgroundColor: "#1E293B",
-                borderRadius: 14,
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: `${scene5Excitability}%`,
-                  height: "100%",
-                  backgroundColor: "#F472B6",
-                }}
+              <circle
+                cx="10"
+                cy="0"
+                r={55 + receptorGlow * 25}
+                fill="none"
+                stroke="#67E8F9"
+                strokeWidth="6"
+                opacity={receptorGlow * 0.7}
               />
-            </div>
-          </div>
-        </SceneLayout>
+            </g>
+
+            {/* Molécula animada de salbutamol */}
+            <SalbutamolMolecule x={molX} y={molY} scale={1.7} />
+          </svg>
+        </AbsoluteFill>
       </Sequence>
 
-      {/* Escena 6: Aparece la paresia y relevancia clínica (1:00 - 1:15) */}
-      <Sequence from={1800} durationInFrames={450}>
-        <SceneLayout
-          stepBadge="PASO 5 • PARESIA Y CLÍNICA"
-          title="Llega la señal, pero la contracción sale débil"
-          subtitle="5. Respuesta contráctil disminuida = PARESIA"
-          narration="Paso cinco: cuando llega el impulso nervioso, el músculo responde con menor fuerza y aparece la paresia. Clínicamente, requiere evaluación médica y vigilar el ritmo cardíaco ante hipopotasemia."
-          accentColor="#EF4444"
-          bgGradient="linear-gradient(180deg, #450A0A 0%, #0F172A 100%)"
+      {/* Escena 3: Cascada intracelular animada (4 eslabones conectados) */}
+      <Sequence from={720} durationInFrames={360}>
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(180deg, #2E1065 0%, #060B19 100%)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <MateoCharacter mood="weak" energyPercent={scene6Strength} />
-            <div
-              style={{
-                marginTop: 22,
-                backgroundColor: "rgba(127, 29, 29, 0.85)",
-                border: "2px solid #FCA5A5",
-                borderRadius: 18,
-                padding: "16px 24px",
-                fontSize: 27,
-                textAlign: "center",
-              }}
-            >
-              Relevancia clínica: evaluar K⁺ sérico y riesgo de arritmias.
-            </div>
-          </div>
-        </SceneLayout>
-      </Sequence>
-
-      {/* Escena 7: Cierre lógico y síntesis (1:15 - 1:30) */}
-      <Sequence from={2250} durationInFrames={450}>
-        <SceneLayout
-          stepBadge="CIERRE • SÍNTESIS FISIOLÓGICA"
-          title="El recorrido completo de la paresia por salbutamol"
-          subtitle="Receptor β₂ -> Bomba Na⁺/K⁺-ATPasa -> Entra K⁺ -> Paresia"
-          narration="En resumen: el salbutamol activa receptores beta-2, eleva AMPc y PKA, impulsa la bomba Na+/K+-ATPasa para meter potasio a la célula y, al caer el potasio extracelular, genera paresia."
-          accentColor="#22C55E"
-          bgGradient="linear-gradient(180deg, #052E16 0%, #0F172A 100%)"
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 22, width: "100%" }}>
+          <svg width="1080" height="1920" viewBox="0 0 1080 1920">
             {[
-              "1. Salbutamol se une a receptor β₂ muscular",
-              "2. Cascada Gs -> AC -> AMPc -> PKA",
-              "3. Bomba Na⁺/K⁺-ATPasa mete K⁺ -> baja K⁺ externo",
-              "4. Altera excitabilidad -> PARESIA (vigilar clínica y ECG)",
-            ].map((line) => (
-              <div
-                key={line}
-                style={{
-                  backgroundColor: "#14532D",
-                  border: "2px solid #4ADE80",
-                  borderRadius: 20,
-                  padding: "22px 28px",
-                  fontSize: 33,
-                  fontWeight: 800,
-                }}
-              >
-                {line}
-              </div>
+              { y: 420, color: "#C084FC", r: 95 },
+              { y: 720, color: "#A855F7", r: 105 },
+              { y: 1020, color: "#E879F9", r: 115 },
+              { y: 1320, color: "#F472B6", r: 125 },
+            ].map((node, idx) => {
+              const active = cascadeProgress >= idx;
+              return (
+                <g key={idx}>
+                  {idx < 3 && (
+                    <line
+                      x1="540"
+                      y1={node.y + node.r}
+                      x2="540"
+                      y2={node.y + 300 - 105}
+                      stroke={cascadeProgress > idx + 0.4 ? "#F0ABFC" : "#334155"}
+                      strokeWidth="14"
+                      strokeDasharray="24 16"
+                    />
+                  )}
+                  <circle
+                    cx="540"
+                    cy={node.y}
+                    r={node.r}
+                    fill={active ? node.color : "#1E293B"}
+                    stroke="#F8FAFC"
+                    strokeWidth={active ? "8" : "4"}
+                    opacity={active ? 1 : 0.35}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Escena 4: Bomba Na+/K+-ATPasa metiendo iones K+ hacia el interior */}
+      <Sequence from={1080} durationInFrames={360}>
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(180deg, #451A03 0%, #060B19 100%)",
+          }}
+        >
+          <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+            {/* Membrana */}
+            <rect x="500" y="250" width="80" height="1420" rx="40" fill="#334155" />
+
+            {/* Bomba proteica con compuerta animada */}
+            <g transform={`translate(540, 960) scale(${1 + Math.sin(pumpCycle * Math.PI) * 0.12})`}>
+              <rect
+                x="-85"
+                y="-150"
+                width="170"
+                height="300"
+                rx="48"
+                fill="#F59E0B"
+                stroke="#0F172A"
+                strokeWidth="8"
+              />
+              <ellipse cx="0" cy="0" rx="58" ry="95" fill="#060B19" />
+            </g>
+
+            {/* Iones K+ (morados) desplazándose de derecha (exterior) a izquierda (interior) */}
+            {[840, 960, 1080].map((yPos, idx) => (
+              <circle
+                key={idx}
+                cx={kTravelX - idx * 45}
+                cy={yPos}
+                r="34"
+                fill="#A855F7"
+                stroke="#F3E8FF"
+                strokeWidth="6"
+              />
             ))}
-          </div>
-        </SceneLayout>
+          </svg>
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Escena 5: Caída de iones K+ extracelulares */}
+      <Sequence from={1440} durationInFrames={360}>
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(180deg, #500724 0%, #060B19 100%)",
+          }}
+        >
+          <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+            {/* Zona extracelular vaciándose de esferas moradas */}
+            {Array.from({ length: kOutsideCount }).map((_, i) => {
+              const col = i % 3;
+              const row = Math.floor(i / 3);
+              const cx = 640 + col * 130;
+              const cy = 540 + row * 140;
+              return (
+                <circle
+                  key={i}
+                  cx={cx}
+                  cy={cy}
+                  r="36"
+                  fill="#C084FC"
+                  stroke="#0F172A"
+                  strokeWidth="6"
+                />
+              );
+            })}
+
+            {/* Zona intracelular con alta acumulación */}
+            {Array.from({ length: 12 }).map((_, i) => {
+              const col = i % 3;
+              const row = Math.floor(i / 3);
+              const cx = 160 + col * 110;
+              const cy = 540 + row * 130;
+              return (
+                <circle
+                  key={i}
+                  cx={cx}
+                  cy={cy}
+                  r="34"
+                  fill="#9333EA"
+                  stroke="#E9D5FF"
+                  strokeWidth="5"
+                />
+              );
+            })}
+          </svg>
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Escena 6: Mateo cansado / paresia en las piernas */}
+      <Sequence from={1800} durationInFrames={450}>
+        <AbsoluteFill
+          style={{
+            background: "radial-gradient(circle at 50% 45%, #7F1D1D 0%, #060B19 82%)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <MateoVisual exhaustedAmount={s6Exhaust} breathingRelief={0} />
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Escena 7: Cierre visual con molécula, receptor, bomba y Mateo */}
+      <Sequence from={2250} durationInFrames={450}>
+        <AbsoluteFill
+          style={{
+            background: "linear-gradient(180deg, #052E16 0%, #060B19 100%)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+            <g transform={`translate(540, 960) scale(${pulse})`}>
+              <SalbutamolMolecule x={0} y={-420} scale={2.2} />
+              <line x1="0" y1="-320" x2="0" y2="-160" stroke="#4ADE80" strokeWidth="14" />
+              <circle cx="0" cy="-80" r="95" fill="#22D3EE" stroke="#0F172A" strokeWidth="8" />
+              <line x1="0" y1="15" x2="0" y2="175" stroke="#4ADE80" strokeWidth="14" />
+              <circle cx="0" cy="255" r="95" fill="#A855F7" stroke="#0F172A" strokeWidth="8" />
+            </g>
+          </svg>
+        </AbsoluteFill>
       </Sequence>
     </AbsoluteFill>
   );
 };
-             
+    
