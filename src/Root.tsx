@@ -2,7 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { SalbutamolParesia } from "./SalbutamolParesia";
 
-export const RemotionRoot: React.FC = () => {
+export const Root: React.FC = () => {
   return (
     <>
       <Composition
