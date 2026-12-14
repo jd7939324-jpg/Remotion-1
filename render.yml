@@ -1,0 +1,28 @@
+name: Renderizar Video Remotion
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Renderizar video MP4
+        run: npx remotion render src/index.ts Estimulo out/estimulo.mp4
+
+      - name: Subir video terminado
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-estimulo-cerebro
+          path: out/estimulo.mp4
